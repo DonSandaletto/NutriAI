@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NutriAI — Conseiller Nutritionnel Intelligent</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cream: #FAF7F2; --warm-white: #FFFEF9; --sage: #7A9E7E; --sage-light: #B8D4BB;
+    --sage-dark: #4A6B4E; --terracotta: #C17B5C; --gold: #D4A843; --charcoal: #2C2C2C;
+    --mid-gray: #6B6B6B; --light-gray: #E8E4DD; --error: #B85C5C; --white: #fff;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'DM Sans',sans-serif; background:var(--cream); color:var(--charcoal); min-height:100vh; }
+
+  header { background:var(--charcoal); padding:16px 32px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:100; box-shadow:0 2px 16px rgba(0,0,0,.18); }
+  .logo { font-family:'Playfair Display',serif; font-size:1.5rem; color:var(--cream); }
+  .logo span { color:var(--sage-light); }
+  .date-badge { font-size:.78rem; color:var(--sage-light); background:rgba(122,158,126,.15); padding:5px 14px; border-radius:20px; border:1px solid rgba(122,158,126,.3); }
+
+  .layout { display:grid; grid-template-columns:340px 1fr; min-height:calc(100vh - 57px); }
+  .left { background:var(--warm-white); border-right:1px solid var(--light-gray); padding:20px; overflow-y:auto; max-height:calc(100vh - 57px); }
+  .right { padding:24px 32px; overflow-y:auto; max-height:calc(100vh - 57px); }
+
+  .tabs { display:flex; gap:3px; background:var(--light-gray); padding:3px; border-radius:10px; margin-bottom:16px; }
+  .tab { flex:1; padding:7px 4px; border:none; border-radius:7px; font-family:inherit; font-size:.82rem; font-weight:600; cursor:pointer; background:transparent; color:var(--mid-gray); transition:all .15s; }
+  .tab.on { background:var(--white); color:var(--charcoal); box-shadow:0 1px 6px rgba(0,0,0,.1); }
+  .form-sec { display:none; } .form-sec.on { display:block; }
+
+  label { display:block; font-size:.72rem; font-weight:600; text-transform:uppercase; letter-spacing:.08em; color:var(--mid-gray); margin:10px 0 4px; }
+  input, select, textarea { width:100%; padding:9px 12px; border:1.5px solid var(--light-gray); border-radius:8px; font-family:inherit; font-size:.88rem; background:var(--cream); color:var(--charcoal); outline:none; transition:border-color .2s; }
+  input:focus, select:focus, textarea:focus { border-color:var(--sage); }
+  textarea { resize:vertical; min-height:62px; }
+  .row2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+
+  .add-btn { width:100%; margin-top:8px; padding:10px; border:none; border-radius:8px; font-family:inherit; font-size:.9rem; font-weight:600; cursor:pointer; color:#fff; transition:opacity .15s; }
+  .add-btn:hover { opacity:.88; }
+  .sep { height:1px; background:var(--light-gray); margin:18px 0; }
+  .section-title { font-family:'Playfair Display',serif; font-size:1rem; margin-bottom:4px; }
+
+  .stats { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:20px; }
+  .stat { background:var(--white); border-radius:12px; padding:12px 10px; text-align:center; box-shadow:0 1px 8px rgba(0,0,0,.05); }
+  .stat-val { font-family:'Playfair Display',serif; font-size:1.5rem; font-weight:700; }
+  .stat-lbl { font-size:.7rem; text-transform:uppercase; letter-spacing:.07em; color:var(--mid-gray); margin-top:2px; }
+
+  .tl-head { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:14px; }
+  .tl-title { font-family:'Playfair Display',serif; font-size:1.4rem; }
+  .clear-btn { font-size:.75rem; color:var(--error); background:none; border:1px solid var(--error); padding:3px 12px; border-radius:20px; cursor:pointer; }
+
+  .entries { display:flex; flex-direction:column; gap:9px; margin-bottom:22px; }
+  .entry { background:var(--white); border-radius:12px; padding:12px 15px; display:flex; align-items:flex-start; gap:11px; box-shadow:0 1px 8px rgba(0,0,0,.06); border-left:4px solid #ccc; position:relative; animation:si .25s ease; }
+  @keyframes si { from{opacity:0;transform:translateY(-7px)} to{opacity:1;transform:translateY(0)} }
+  .entry.meal{border-left-color:var(--sage)} .entry.snack{border-left-color:var(--gold)} .entry.sport{border-left-color:var(--terracotta)}
+  .e-ico { width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:1rem; flex-shrink:0; }
+  .entry.meal .e-ico{background:rgba(122,158,126,.15)} .entry.snack .e-ico{background:rgba(212,168,67,.15)} .entry.sport .e-ico{background:rgba(193,123,92,.15)}
+  .e-label { font-weight:600; font-size:.93rem; } .e-desc { font-size:.78rem; color:var(--mid-gray); margin-top:2px; }
+  .e-time { font-size:.75rem; color:var(--mid-gray); flex-shrink:0; }
+  .del { position:absolute; top:7px; right:7px; background:none; border:none; cursor:pointer; font-size:.85rem; color:var(--light-gray); }
+  .del:hover { color:var(--error); }
+  .empty { text-align:center; padding:30px 16px; color:var(--mid-gray); font-size:.9rem; line-height:1.7; }
+  .empty-icon { font-size:2rem; margin-bottom:8px; opacity:.4; }
+
+  .ai-box { background:var(--white); border-radius:16px; overflow:hidden; box-shadow:0 2px 20px rgba(0,0,0,.07); }
+  .ai-head { background:linear-gradient(135deg,#2C2C2C,#3D4A3D); padding:15px 20px; display:flex; justify-content:space-between; align-items:center; }
+  .ai-badge { background:var(--sage); color:#fff; font-size:.62rem; font-weight:700; padding:2px 8px; border-radius:20px; text-transform:uppercase; letter-spacing:.1em; }
+  .ai-title { font-family:'Playfair Display',serif; color:#fff; font-size:1rem; }
+  .refresh-btn { background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.2); color:#fff; padding:6px 14px; border-radius:20px; font-size:.8rem; font-family:inherit; cursor:pointer; }
+  .refresh-btn:disabled { opacity:.45; cursor:not-allowed; }
+  .ai-body { padding:20px; min-height:150px; }
+
+  .dots { display:flex; gap:7px; justify-content:center; padding:36px; }
+  .dot { width:8px; height:8px; border-radius:50%; background:var(--sage); animation:bounce 1.2s infinite; }
+  @keyframes bounce{0%,80%,100%{transform:scale(.65);opacity:.4}40%{transform:scale(1);opacity:1}}
+
+  .rec-card { background:rgba(122,158,126,.07); border:1px solid rgba(122,158,126,.2); border-radius:12px; padding:15px; margin-bottom:12px; }
+  .rec-name { font-weight:700; font-size:1.1rem; color:var(--sage-dark); margin-bottom:7px; }
+  .rec-ing { font-size:.85rem; color:var(--mid-gray); margin-bottom:9px; }
+  .rec-why { font-size:.85rem; background:var(--white); padding:9px 12px; border-radius:8px; border-left:3px solid var(--sage-light); line-height:1.6; }
+  .chips { display:flex; flex-wrap:wrap; gap:5px; margin-top:10px; }
+  .chip { font-size:.74rem; padding:3px 9px; border-radius:20px; border:1px solid var(--light-gray); color:var(--mid-gray); background:var(--white); }
+  .tip { background:rgba(212,168,67,.08); border:1px solid rgba(212,168,67,.22); border-radius:10px; padding:11px 14px; font-size:.85rem; display:flex; gap:9px; line-height:1.55; }
+  .err { text-align:center; padding:22px; color:var(--error); }
+  .err-detail { font-size:.78rem; font-family:monospace; background:var(--cream); padding:6px 10px; border-radius:6px; margin-top:7px; color:var(--mid-gray); word-break:break-word; }
+
+  @media(max-width:800px){ .layout{grid-template-columns:1fr} .left{max-height:none} .stats{grid-template-columns:repeat(2,1fr)} }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Nutri<span>AI</span></div>
+  <div class="date-badge" id="dateBadge"></div>
+</header>
+
+<div class="layout">
+  <div class="left">
+    <div class="tabs">
+      <button class="tab on" onclick="switchTab('meal',this)">🍽 Repas</button>
+      <button class="tab" onclick="switchTab('snack',this)">🍎 Collation</button>
+      <button class="tab" onclick="switchTab('sport',this)">🏃 Sport</button>
+    </div>
+
+    <!-- REPAS -->
+    <div class="form-sec on" id="fs-meal">
+      <label>Type de repas</label>
+      <select id="mealType"><option>Petit-déjeuner</option><option>Déjeuner</option><option>Dîner</option><option>Autre</option></select>
+      <label>Description</label>
+      <textarea id="mealDesc" placeholder="Ex: riz basmati, poulet grillé, légumes sautés…"></textarea>
+      <div class="row2">
+        <div><label>Heure</label><input type="text" id="mealTime" placeholder="12:30"></div>
+        <div><label>Kcal (estimé)</label><input type="number" id="mealKcal" placeholder="600"></div>
+      </div>
+      <button class="add-btn" style="background:#7A9E7E" onclick="addMeal()">＋ Enregistrer repas</button>
+    </div>
+
+    <!-- COLLATION -->
+    <div class="form-sec" id="fs-snack">
+      <label>Description</label>
+      <textarea id="snackDesc" placeholder="Ex: 1 banane, 30g d'amandes, yaourt…"></textarea>
+      <div class="row2">
+        <div><label>Heure</label><input type="text" id="snackTime" placeholder="16:00"></div>
+        <div><label>Kcal (estimé)</label><input type="number" id="snackKcal" placeholder="150"></div>
+      </div>
+      <button class="add-btn" style="background:#D4A843" onclick="addSnack()">＋ Enregistrer collation</button>
+    </div>
+
+    <!-- SPORT -->
+    <div class="form-sec" id="fs-sport">
+      <label>Activité</label>
+      <select id="sportType"><option>Course à pied</option><option>Musculation</option><option>Vélo</option><option>Natation</option><option>HIIT</option><option>Yoga / Pilates</option><option>Marche</option><option>Tennis</option><option>Autre</option></select>
+      <div class="row2">
+        <div><label>Durée (min)</label><input type="number" id="sportDur" placeholder="45"></div>
+        <div><label>Intensité</label><select id="sportInt"><option>Légère</option><option selected>Modérée</option><option>Intense</option></select></div>
+      </div>
+      <label>Heure</label>
+      <input type="text" id="sportTime" placeholder="07:30">
+      <button class="add-btn" style="background:#C17B5C" onclick="addSport()">＋ Enregistrer activité</button>
+    </div>
+
+    <div class="sep"></div>
+    <div class="section-title">⚙️ Profil & objectif</div>
+    <label>Objectif</label>
+    <select id="goal">
+      <option value="équilibre alimentaire">Équilibre alimentaire</option>
+      <option value="perte de poids">Perte de poids</option>
+      <option value="prise de masse musculaire">Prise de masse</option>
+      <option value="performance sportive">Performance sportive</option>
+    </select>
+    <label>Régime</label>
+    <select id="diet"><option>Omnivore</option><option>Végétarien</option><option>Végétalien</option><option>Keto</option><option>Sans gluten</option></select>
+    <label>Prochain repas</label>
+    <select id="nextMeal"><option>Petit-déjeuner</option><option>Déjeuner</option><option>Dîner</option><option>Collation</option></select>
+  </div>
+
+  <div class="right">
+    <div class="stats">
+      <div class="stat"><div class="stat-val" id="sMeals">0</div><div class="stat-lbl">Repas</div></div>
+      <div class="stat"><div class="stat-val" id="sSnacks">0</div><div class="stat-lbl">Collations</div></div>
+      <div class="stat"><div class="stat-val" id="sSport">0</div><div class="stat-lbl">Min sport</div></div>
+      <div class="stat"><div class="stat-val" id="sKcal">—</div><div class="stat-lbl">Kcal tot.</div></div>
+    </div>
+    <div class="tl-head">
+      <div class="tl-title">Journée en cours</div>
+      <button class="clear-btn" onclick="clearAll()">Tout effacer</button>
+    </div>
+    <div class="entries" id="entries">
+      <div class="empty"><div class="empty-icon">🌿</div>Aucune entrée pour l'instant.<br>Ajoutez vos repas, collations et activités.</div>
+    </div>
+    <div class="ai-box">
+      <div class="ai-head">
+        <div style="display:flex;align-items:center;gap:9px">
+          <span class="ai-badge">IA</span>
+          <span class="ai-title">Recommandation personnalisée</span>
+        </div>
+        <button class="refresh-btn" id="refreshBtn" onclick="doAI()">↻ Actualiser</button>
+      </div>
+      <div class="ai-body" id="aiBody">
+        <div class="empty"><div class="empty-icon">🤖</div>Ajoutez au moins un repas ou une activité<br>pour recevoir votre recommandation personnalisée.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+var entries = JSON.parse(localStorage.getItem('nutriai') || '[]');
+
+function getNow(){
+  var d=new Date();
+  return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+}
+
+// Date badge
+(function(){
+  var d=new Date();
+  document.getElementById('dateBadge').textContent=d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+})();
+
+function switchTab(t,btn){
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('on'));
+  document.querySelectorAll('.form-sec').forEach(s=>s.classList.remove('on'));
+  btn.classList.add('on');
+  document.getElementById('fs-'+t).classList.add('on');
+}
+
+function save(){ localStorage.setItem('nutriai', JSON.stringify(entries)); }
+
+function addMeal(){
+  var desc=document.getElementById('mealDesc').value.trim();
+  if(!desc)return;
+  entries.push({id:Date.now(),type:'meal',icon:'🍽',label:document.getElementById('mealType').value,description:desc,time:document.getElementById('mealTime').value||getNow(),kcal:parseInt(document.getElementById('mealKcal').value)||0});
+  document.getElementById('mealDesc').value=''; document.getElementById('mealKcal').value='';
+  save(); render(); doAI();
+}
+function addSnack(){
+  var desc=document.getElementById('snackDesc').value.trim();
+  if(!desc)return;
+  entries.push({id:Date.now(),type:'snack',icon:'🍎',label:'Collation',description:desc,time:document.getElementById('snackTime').value||getNow(),kcal:parseInt(document.getElementById('snackKcal').value)||0});
+  document.getElementById('snackDesc').value=''; document.getElementById('snackKcal').value='';
+  save(); render(); doAI();
+}
+function addSport(){
+  var dur=document.getElementById('sportDur').value;
+  if(!dur)return;
+  var d=parseInt(dur);
+  entries.push({id:Date.now(),type:'sport',icon:'🏃',label:document.getElementById('sportType').value,description:document.getElementById('sportInt').value+' — '+d+' min',time:document.getElementById('sportTime').value||getNow(),duration:d,kcal:0});
+  document.getElementById('sportDur').value='';
+  save(); render(); doAI();
+}
+function delEntry(id){
+  entries=entries.filter(e=>e.id!==id); save(); render();
+  if(entries.length>0) doAI();
+  else document.getElementById('aiBody').innerHTML='<div class="empty"><div class="empty-icon">🤖</div>Ajoutez au moins un repas ou une activité<br>pour recevoir votre recommandation personnalisée.</div>';
+}
+function clearAll(){
+  entries=[]; save(); render();
+  document.getElementById('aiBody').innerHTML='<div class="empty"><div class="empty-icon">🤖</div>Ajoutez au moins un repas ou une activité<br>pour recevoir votre recommandation personnalisée.</div>';
+}
+
+function render(){
+  document.getElementById('sMeals').textContent=entries.filter(e=>e.type==='meal').length;
+  document.getElementById('sSnacks').textContent=entries.filter(e=>e.type==='snack').length;
+  var sp=entries.filter(e=>e.type==='sport').reduce((s,e)=>s+(e.duration||0),0);
+  document.getElementById('sSport').textContent=sp;
+  var sk=entries.reduce((s,e)=>s+(e.kcal||0),0);
+  document.getElementById('sKcal').textContent=sk>0?sk:'—';
+  var el=document.getElementById('entries');
+  if(!entries.length){
+    el.innerHTML='<div class="empty"><div class="empty-icon">🌿</div>Aucune entrée pour l\'instant.<br>Ajoutez vos repas, collations et activités.</div>'; return;
+  }
+  var sorted=[...entries].sort((a,b)=>a.time.localeCompare(b.time));
+  el.innerHTML=sorted.map(e=>`
+    <div class="entry ${e.type}">
+      <div class="e-ico">${e.icon}</div>
+      <div style="flex:1"><div class="e-label">${e.label}</div><div class="e-desc">${e.description}${e.kcal?' · ~'+e.kcal+' kcal':''}</div></div>
+      <div class="e-time">${e.time}</div>
+      <button class="del" onclick="delEntry(${e.id})">✕</button>
+    </div>`).join('');
+}
+
+async function doAI(){
+  if(!entries.length)return;
+  var btn=document.getElementById('refreshBtn');
+  btn.disabled=true; btn.textContent='⏳ Analyse...';
+  document.getElementById('aiBody').innerHTML='<div class="dots"><span class="dot"></span><span class="dot" style="animation-delay:.2s"></span><span class="dot" style="animation-delay:.4s"></span></div>';
+  try{
+    var resp=await fetch('/api/recommend',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        entries,
+        goal:document.getElementById('goal').value,
+        diet:document.getElementById('diet').value,
+        nextMeal:document.getElementById('nextMeal').value
+      })
+    });
+    if(!resp.ok){
+      var e=await resp.json().catch(()=>({}));
+      throw new Error(e.error||'HTTP '+resp.status);
+    }
+    var rec=await resp.json();
+    document.getElementById('aiBody').innerHTML=`
+      <div class="rec-card">
+        <div class="rec-name">${rec.emoji} ${rec.meal_name}</div>
+        <div class="rec-ing">🧺 <strong>Ingrédients :</strong> ${rec.ingredients}</div>
+        <div class="rec-why">💡 ${rec.rationale}</div>
+        <div class="chips">
+          <span class="chip">🥩 ${rec.protein_g}g protéines</span>
+          <span class="chip">🌾 ${rec.carbs_g}g glucides</span>
+          <span class="chip">🥑 ${rec.fat_g}g lipides</span>
+          <span class="chip">🔥 ${rec.calories} kcal</span>
+        </div>
+      </div>
+      <div class="tip"><span>✨</span><span>${rec.tip}</span></div>`;
+  }catch(err){
+    document.getElementById('aiBody').innerHTML=`<div class="err">Erreur lors de l'analyse.<div class="err-detail">${err.message}</div></div>`;
+  }finally{
+    btn.disabled=false; btn.textContent='↻ Actualiser';
+  }
+}
+
+render();
+if(entries.length>0) doAI();
+</script>
+</body>
+</html>
